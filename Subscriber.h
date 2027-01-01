@@ -2,9 +2,10 @@
 #define SUBSCRIBER_H
 
 #include <string>
+#include "CDR.h"
+#include "invoice.h"
 using namespace std;
 
-// Class 1: Handles SIM card & KYC verification
 class SimProfile {
 private:
     string imsi;
@@ -15,13 +16,12 @@ public:
     SimProfile();
     SimProfile(string subImsi, string subPhone, bool kyc);
 
-    string getImsi();
-    string getPhoneNumber();
-    bool isKycVerified();
+    string getImsi() const;
+    string getPhoneNumber() const;
+    bool isKycVerified() const;
     void verifyKyc(bool status);
 };
 
-// Class 2: Handles prepaid/postpaid balance & emergency loan
 class Wallet {
 private:
     double balance;
@@ -29,33 +29,76 @@ private:
 
 public:
     Wallet();
-    Wallet(double startBalance);
+    explicit Wallet(double startBalance);
 
-    double getBalance();
+    double getBalance() const;
+    bool isEmergencyUsed() const;
     void topUp(double amount, bool kycDone);
-    void deductCharge(double amount, string planType);
+    bool deduct(double amount, bool allowOverdraft, double creditLimit);
     void requestEmergencyBalance(double amount, bool kycDone);
 };
 
-// Class 3: Main Subscriber class combining SimProfile and Wallet
+class Account {
+protected:
+    string accountId;
+    bool active;
+
+public:
+    Account(string id, bool isActive = true);
+    virtual ~Account() {}
+
+    string getAccountId() const;
+    bool isActive() const;
+    void setActive(bool status);
+
+    virtual string getPlanName() const = 0;
+    virtual bool applyCharge(Wallet* wallet, double amount) = 0;
+};
+
+class PrepaidAccount : public Account {
+public:
+    explicit PrepaidAccount(string id, bool isActive = true);
+    string getPlanName() const override;
+    bool applyCharge(Wallet* wallet, double amount) override;
+};
+
+class PostpaidAccount : public Account {
+private:
+    double creditLimit;
+
+public:
+    PostpaidAccount(string id, double limit = 50.0, bool isActive = true);
+    string getPlanName() const override;
+    bool applyCharge(Wallet* wallet, double amount) override;
+};
+
 class Subscriber {
 private:
     string name;
-    string planType;      // "Prepaid" or "Postpaid"
-    SimProfile sim;       // Object of Class 1
-    Wallet wallet;        // Object of Class 2
+    SimProfile sim;              // Composition
+    Wallet* wallet;              // Aggregation
+    Account* account;            // Inheritance / Polymorphism
+    UsageRecord* latestUsage;    // Association with Module 2 (CDR)
+    Invoice* latestInvoice;      // Association with Module 4 (Invoice)
 
 public:
-    Subscriber(string subImsi, string subPhone, string subName, string subPlan, bool kyc, double startBalance);
+    Subscriber(string subImsi, string subPhone, string subName, bool kyc,
+               Wallet* sharedWallet, Account* accountRef);
 
-    string getName();
-    double getBalance();
+    string getName() const;
+    string getPhoneNumber() const;
+
+    void setWallet(Wallet* sharedWallet);
+    void setAccount(Account* accountRef);
+    void attachUsageRecord(UsageRecord* record);
+    void attachInvoice(Invoice* invoice);
 
     void verifyKyc(bool status);
     void topUp(double amount);
-    void deductCharge(double amount);
-    void requestEmergencyBalance(double amount);
-    void displayProfile();
+    void chargeUsage(double amount);
+    void chargeFromAttachedUsage();
+    void requestEmergencyLoan(double amount);
+    void displayProfile() const;
 };
 
 #endif
