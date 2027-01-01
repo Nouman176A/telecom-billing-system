@@ -3,6 +3,7 @@
 #define CDR_H
 
 #include <string>
+#include <vector>
 using namespace std;
 
 // Parent class: UsageRecord
@@ -61,6 +62,22 @@ public:
 
     double calculateCost() override;
     void displayDataUsage();
+};
+
+// New class: CDRCollection
+// Aggregation relationship with UsageRecord
+class CDRCollection {
+private:
+    vector<UsageRecord*> records;
+
+public:
+    bool addRecord(UsageRecord* record);
+
+    int getRecordCount() const;
+
+    double calculateTotalCost() const;
+
+    void displayRecords() const;
 };
 
 #endif

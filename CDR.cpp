@@ -3,7 +3,8 @@
 #include <iostream>
 using namespace std;
 
-// UsageRecord implementation
+// ================= UsageRecord =================
+
 UsageRecord::UsageRecord(string number, string id) {
     subscriberNumber = number;
     recordID = id;
@@ -25,7 +26,8 @@ void UsageRecord::displayBasicInfo() {
 UsageRecord::~UsageRecord() {
 }
 
-// VoiceCall implementation
+// ================= VoiceCall =================
+
 VoiceCall::VoiceCall(string number, string id, int time, double rate)
     : UsageRecord(number, id) {
     duration = time;
@@ -44,7 +46,8 @@ void VoiceCall::displayCall() {
     cout << "Total Call Cost: $" << calculateCost() << endl;
 }
 
-// SMSRecord implementation
+// ================= SMSRecord =================
+
 SMSRecord::SMSRecord(string number, string id, int count, double rate)
     : UsageRecord(number, id) {
     messageCount = count;
@@ -63,7 +66,8 @@ void SMSRecord::displaySMS() {
     cout << "Total SMS Cost: $" << calculateCost() << endl;
 }
 
-// DataUsage implementation
+// ================= DataUsage =================
+
 DataUsage::DataUsage(string number, string id, double data, double rate)
     : UsageRecord(number, id) {
     dataUsedMB = data;
@@ -80,4 +84,68 @@ void DataUsage::displayDataUsage() {
     cout << "Data Used: " << dataUsedMB << " MB" << endl;
     cout << "Rate Per MB: $" << ratePerMB << endl;
     cout << "Total Data Cost: $" << calculateCost() << endl;
+}
+
+// ================= CDRCollection =================
+
+// Adds an existing CDR record to the collection.
+// The collection does not own or delete the record.
+bool CDRCollection::addRecord(UsageRecord* record) {
+    if (record == nullptr) {
+        cout << "Cannot add an empty CDR record." << endl;
+        return false;
+    }
+
+    records.push_back(record);
+
+    cout << "CDR record " << record->getRecordID()
+         << " added to collection." << endl;
+
+    return true;
+}
+
+// Returns the number of stored CDR pointers.
+int CDRCollection::getRecordCount() const {
+    return static_cast<int>(records.size());
+}
+
+// Calculates the combined cost of all records.
+double CDRCollection::calculateTotalCost() const {
+    double total = 0.0;
+
+    for (UsageRecord* record : records) {
+        if (record != nullptr) {
+            total += record->calculateCost();
+        }
+    }
+
+    return total;
+}
+
+// Displays all stored CDR records.
+void CDRCollection::displayRecords() const {
+    if (records.empty()) {
+        cout << "No CDR records available." << endl;
+        return;
+    }
+
+    cout << "\n========== CDR COLLECTION ==========" << endl;
+
+    for (UsageRecord* record : records) {
+        if (record != nullptr) {
+            record->displayBasicInfo();
+
+            cout << "Record Cost: $"
+                 << record->calculateCost() << endl;
+
+            cout << "-----------------------------------" << endl;
+        }
+    }
+
+    cout << "Total Records: " << getRecordCount() << endl;
+
+    cout << "Combined Cost: $"
+         << calculateTotalCost() << endl;
+
+    cout << "===================================" << endl;
 }
